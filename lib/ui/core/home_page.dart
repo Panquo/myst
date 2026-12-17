@@ -1,7 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:myst/domain/models/movie.dart';
-import 'package:myst/data/services/movie_service.dart';
-import 'package:myst/ui/core/detail/movie_detail_screen.dart';
 import 'package:myst/ui/search/search_page.dart';
 import 'package:myst/ui/search/widget/search_pill.dart';
 
@@ -14,20 +11,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final TextEditingController _searchController = TextEditingController();
-  final List<Movie> _searchResults = [];
-  final MovieApiService _movieService = MovieApiService();
-
-  void _searchMovies() async {
-    final query = _searchController.text;
-    if (query.isNotEmpty) {
-      final results = await _movieService.fetchMovies(query);
-      setState(() {
-        _searchResults.clear();
-        _searchResults.addAll(results);
-      });
-    }
-  }
 
   void _openSearch(BuildContext context) {
     Navigator.of(context).push(
