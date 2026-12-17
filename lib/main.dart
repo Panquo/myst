@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:myst/ui/search/home_screen.dart';
+import 'package:myst/ui/core/home_page.dart';
 
 void main() {
   runApp(const MainApp());
@@ -11,7 +11,7 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      home: HomeScreen(),
+      home: HomePage(),
     );
   }
 }
