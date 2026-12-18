@@ -1,35 +1,38 @@
 import 'dart:convert';
-import 'dart:developer'; 
-import 'package:http/http.dart' as http;
-import 'package:myst/domain/constants/app_config.dart';
-import 'package:myst/domain/models/movie.dart';
-import 'package:myst/domain/models/movie_detail.dart'; 
+import 'dart:developer';
 
-class MovieApiService {
+import 'package:http/http.dart' as http;
+import 'package:myst/data/services/tmdb/movie_dto.dart';
+import 'package:myst/data/services/tmdb/movie_details_dto.dart';
+import 'package:myst/domain/constants/app_config.dart';
+import 'package:myst/domain/models/movie_detail.dart';
+
+class TmdbApiService {
   // Replace with your OMDb API key.
-  final String omdbApiKey = AppConfig.omdbApiKey; 
-  final String tmdbApiKey = AppConfig.tmdbApiKey; 
+  final String omdbApiKey = AppConfig.omdbApiKey;
+  final String tmdbApiKey = AppConfig.tmdbApiKey;
 
   // Fetches a list of movies based on the search query.
-  Future<List<Movie>> fetchMovies(String searchQuery) async {
+  Future<List<MovieDTO>> searchMovies(String searchQuery) async {
     final response = await http.get(
-      Uri.parse('https://api.themoviedb.org/3/search/movie?query=$searchQuery&api_key=$tmdbApiKey'),
+      Uri.https('api.themoviedb.org', '/3/search/movie', {
+        'query': searchQuery,
+        'api_key': tmdbApiKey,
+      }),
     );
 
     if (response.statusCode == 200) {
-      
       // Decodes the JSON response and extracts
       // the 'Search' list.
       List<dynamic> moviesJson = jsonDecode(response.body)['results'];
-      
+
       // Logs the list of movies.
-      log(moviesJson.toString()); 
-      
+      log(moviesJson.toString());
+
       // Maps each JSON object to a Movie
       // instance and returns the list.
-      return moviesJson.map((json) => Movie.fromJson(json)).toList();
-    } 
-    else {
+      return moviesJson.map((json) => MovieDTO.fromJson(json)).toList();
+    } else {
       // Throws an exception if the request fails.
       throw Exception('Failed to load movies');
     }
@@ -39,14 +42,15 @@ class MovieApiService {
   // movie by its TMDb ID.
   Future<MovieDetails> fetchMovieDetails(int tmdbID) async {
     final response = await http.get(
-      Uri.parse('https://api.themoviedb.org/3/movie/$tmdbID?api_key=$tmdbApiKey'),
+      Uri.parse(
+        'https://api.themoviedb.org/3/movie/$tmdbID?api_key=$tmdbApiKey',
+      ),
     );
 
     if (response.statusCode == 200) {
-      // Decodes the JSON response into a MovieDetails object.
-      return MovieDetails.fromJson(jsonDecode(response.body));
-    } 
-    else {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      return MovieDetailsDTO.fromJson(json).toDetails();
+    } else {
       // Throws an exception if the request fails.
       throw Exception('Failed to load movie details');
     }

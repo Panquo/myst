@@ -3,12 +3,16 @@ class Movie {
   final String title;
   final String year;
   final String? poster;
+  final double? voteAverage;
+  final double? voteCount;
 
   Movie({
     required this.tmdbID,
     required this.title,
     required this.year,
     this.poster,
+    this.voteAverage,
+    this.voteCount,
   });
   factory Movie.fromJson(Map<String, dynamic> json) {
     return Movie(
@@ -16,6 +20,8 @@ class Movie {
       title: json['title'],
       year: json['release_date'],
       poster: json['poster_path'],
+      voteAverage: json['vote_average'].toDouble(),
+      voteCount: json['vote_count'].toDouble(),
     );
   }
 
@@ -26,6 +32,8 @@ class Movie {
       'title': title,
       'year': year,
       'poster': poster,
+      'voteAverage': voteAverage,
+      'voteCount': voteCount,
     };
   }
 

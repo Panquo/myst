@@ -1,18 +1,24 @@
-
-
 import 'package:material_ui/material_ui.dart';
+import 'package:myst/data/repositories/movie_repository.dart';
 import 'package:myst/domain/utils/db_helper.dart';
 import 'package:myst/domain/models/movie.dart';
-import 'package:myst/data/services/movie_service.dart';
-import 'package:myst/ui/core/detail/movie_detail_screen.dart';
+import 'package:myst/data/services/tmdb/tmdb_api_service.dart';
+import 'package:myst/ui/media_details/movie_detail_screen.dart';
+import 'package:myst/ui/media_details/movie_detail_view_model.dart';
+import 'package:provider/provider.dart';
 
-class FavoritesScreen extends StatelessWidget {
+class FavoritesPage extends StatefulWidget {
+  const FavoritesPage({super.key});
+
+  @override
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends State<FavoritesPage> {
   // DBHelper instance to manage favorites.
   final DBHelper _dbHelper = DBHelper();
-  final MovieApiService _movieService = MovieApiService();
 
-  // Constructor with optional key for widget.
-  FavoritesScreen({super.key});
+  final TmdbApiService _movieService = TmdbApiService();
 
   @override
   Widget build(BuildContext context) {
@@ -48,18 +54,23 @@ class FavoritesScreen extends StatelessWidget {
 
               // Displays each movie as a ListTile with an image, title, and year.
               return ListTile(
-                leading:
-                    Image.network(_movieService.getPosterUrl(movie.poster ?? '')), // Displays the movie poster.
+                leading: Image.network(
+                  _movieService.getPosterUrl(movie.poster ?? ''),
+                ), // Displays the movie poster.
                 title: Text(movie.title), // Displays the movie title.
                 subtitle: Text(movie.year), // Displays the movie release year.
-
                 // Navigates to the MovieDetailsScreen when tapped.
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MovieDetailsScreen(
-                          tmdbID: movie.tmdbID), // Passes the TMDb ID.
+                      builder: (context) => ChangeNotifierProvider(
+                        create: (_) => MovieDetailsViewModel(
+                          context.read<MovieRepository>(),
+                          movie.tmdbID,
+                        )..load(),
+                        child: const MovieDetailsScreen(),
+                      ),
                     ),
                   );
                 },
