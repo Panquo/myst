@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:myst/data/repositories/movie_repository.dart';
 import 'package:myst/ui/media_details/movie_detail_screen.dart';
 import 'package:myst/ui/media_details/movie_detail_view_model.dart';
+import 'package:myst/data/services/local/database.dart';
 import 'package:myst/ui/search/search_view_model.dart';
 import 'package:myst/ui/search/widget/search_pill.dart';
 import 'package:provider/provider.dart';
@@ -92,6 +93,7 @@ class _SearchPageState extends State<SearchPage> {
                     create: (_) => MovieDetailsViewModel(
                       context.read<MovieRepository>(),
                       movie.tmdbID,
+                      context.read<AppDatabase>().moviesDao,
                     )..load(),
                     child: const MovieDetailsScreen(),
                   ),

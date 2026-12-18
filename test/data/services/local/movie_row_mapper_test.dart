@@ -5,6 +5,21 @@ import 'package:myst/data/services/local/movie_row_mapper.dart';
 import 'package:myst/domain/models/movie_detail.dart';
 
 void main() {
+  test('favorites store unique TMDb IDs separately from movie rows', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+
+    await database.moviesDao.addFavorite(42);
+    await database.moviesDao.addFavorite(42);
+
+    expect(await database.moviesDao.getFavoriteTmdbIds(), [42]);
+    expect(await database.moviesDao.isFavorite(42), isTrue);
+    expect(await database.moviesDao.findByTmdbId(42), isNull);
+
+    await database.moviesDao.removeFavorite(42);
+    expect(await database.moviesDao.getFavoriteTmdbIds(), isEmpty);
+  });
+
   test('movie collection survives a database round trip', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);

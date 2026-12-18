@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myst/data/repositories/movie_repository.dart';
-import 'package:myst/domain/utils/db_helper.dart';
-import 'package:myst/domain/models/movie.dart';
+import 'package:myst/data/services/local/database.dart';
+import 'package:myst/domain/models/movie_detail.dart';
 import 'package:myst/data/services/tmdb/tmdb_api_service.dart';
 import 'package:myst/ui/media_details/movie_detail_screen.dart';
 import 'package:myst/ui/media_details/movie_detail_view_model.dart';
@@ -15,9 +15,6 @@ class FavoritesPage extends StatefulWidget {
 }
 
 class _FavoritesPageState extends State<FavoritesPage> {
-  // DBHelper instance to manage favorites.
-  final DBHelper _dbHelper = DBHelper();
-
   final TmdbApiService _movieService = TmdbApiService();
 
   @override
@@ -31,9 +28,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
       // Builds the body of the screen using FutureBuilder
       // to load favorite movies asynchronously.
-      body: FutureBuilder<List<Movie>>(
-        future: _dbHelper
-            .getFavorites(), // Fetches favorite movies from the database.
+      body: FutureBuilder<List<int>>(
+        future: context.read<AppDatabase>().moviesDao.getFavoriteTmdbIds(),
         builder: (context, snapshot) {
           // If data is not yet available, show a loading spinner.
           if (!snapshot.hasData) {
@@ -49,29 +45,47 @@ class _FavoritesPageState extends State<FavoritesPage> {
           return ListView.builder(
             itemCount: snapshot.data!.length, // Number of favorite movies.
             itemBuilder: (context, index) {
-              final movie = snapshot
-                  .data![index]; // Fetches the movie at the current index.
+              final tmdbID = snapshot.data![index];
+              return FutureBuilder<MovieDetails>(
+                future: context.read<MovieRepository>().getMovieById(tmdbID),
+                builder: (context, movieSnapshot) {
+                  if (movieSnapshot.hasError) {
+                    return ListTile(
+                      title: Text('Unable to load movie $tmdbID'),
+                      subtitle: Text(movieSnapshot.error.toString()),
+                    );
+                  }
+                  if (!movieSnapshot.hasData) {
+                    return const ListTile(
+                      leading: CircularProgressIndicator(),
+                      title: Text('Loading movie...'),
+                    );
+                  }
 
-              // Displays each movie as a ListTile with an image, title, and year.
-              return ListTile(
-                leading: Image.network(
-                  _movieService.getPosterUrl(movie.poster ?? ''),
-                ), // Displays the movie poster.
-                title: Text(movie.title), // Displays the movie title.
-                subtitle: Text(movie.year), // Displays the movie release year.
-                // Navigates to the MovieDetailsScreen when tapped.
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChangeNotifierProvider(
-                        create: (_) => MovieDetailsViewModel(
-                          context.read<MovieRepository>(),
-                          movie.tmdbID,
-                        )..load(),
-                        child: const MovieDetailsScreen(),
-                      ),
-                    ),
+                  final movie = movieSnapshot.data!;
+                  return ListTile(
+                    leading: movie.poster == null
+                        ? const SizedBox(width: 50)
+                        : Image.network(
+                            _movieService.getPosterUrl(movie.poster!),
+                          ),
+                    title: Text(movie.title),
+                    subtitle: Text(movie.year),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChangeNotifierProvider(
+                            create: (_) => MovieDetailsViewModel(
+                              context.read<MovieRepository>(),
+                              tmdbID,
+                              context.read<AppDatabase>().moviesDao,
+                            )..load(),
+                            child: const MovieDetailsScreen(),
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               );

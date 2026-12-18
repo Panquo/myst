@@ -22,3 +22,10 @@ class Movies extends Table {
   @override
   Set<Column> get primaryKey => {tmdbId};
 }
+
+class Favorites extends Table {
+  IntColumn get tmdbId => integer()();
+
+  @override
+  Set<Column> get primaryKey => {tmdbId};
+}

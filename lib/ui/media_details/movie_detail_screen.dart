@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:myst/domain/models/movie_detail.dart';
 import 'package:myst/domain/utils/tmdb_helper.dart';
 import 'package:myst/ui/media_details/movie_detail_view_model.dart';
 import 'package:provider/provider.dart';
@@ -7,17 +8,13 @@ class MovieDetailsScreen extends StatelessWidget {
   // Constructor with required TMDb ID.
   const MovieDetailsScreen({super.key});
 
-  // Creates the state for this widget.
-  // Tracks whether the movie is marked as favorite.
-  final bool isFavorite = false;
-
   // Checks if the movie is already marked as a favorite.
   Widget _buildBody(MovieDetailsViewModel viewModel) {
     if (viewModel.isLoading && viewModel.details == null) {
       return Center(child: const CircularProgressIndicator());
     }
     // Old results stay visible while typing, which avoids flicker.
-    final movieDetails = viewModel.details;
+    final MovieDetails? movieDetails = viewModel.details;
     if (movieDetails == null) {
       return viewModel.error != null
           ? Center(child: Text(viewModel.error!))
@@ -28,6 +25,8 @@ class MovieDetailsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(8.0), // Adds padding around the content.
         child: Column(
           children: [
+            if (viewModel.error != null)
+              Text(viewModel.error!, style: const TextStyle(color: Colors.red)),
             movieDetails.poster != null
                 ? Image.network(TmdbHelper.getPosterUrl(movieDetails.poster!))
                 : const SizedBox(), // Displays the movie poster.
@@ -56,16 +55,30 @@ class MovieDetailsScreen extends StatelessWidget {
         title: const Text('Movie Details'), // App bar title.
         backgroundColor: Colors.green, // App bar background color.
         foregroundColor: Colors.white, // App bar text color.
-        // actions: [
-        //   // Favorite button to toggle the favorite status.
-        //   IconButton(
-        //     icon: Icon(
-        //       isFavorite ? Icons.favorite : Icons.favorite_border,
-        //     ), // Icon changes based on favorite status.
-        //     onPressed:
-        //         _toggleFavorite, // Toggles the favorite status when pressed.
-        //   ),
-        // ],
+        actions: [
+          Consumer<MovieDetailsViewModel>(
+            builder: (context, viewModel, _) => IconButton(
+              tooltip: viewModel.isFavorite
+                  ? 'Remove from favorites'
+                  : 'Add to favorites',
+              icon: viewModel.isUpdatingFavorite
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      viewModel.isFavorite
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                    ),
+              onPressed:
+                  viewModel.isUpdatingFavorite || viewModel.details == null
+                  ? null
+                  : viewModel.toggleFavorite,
+            ),
+          ),
+        ],
       ),
       // Displays a loading indicator if movie details are not loaded yet.
       body: Consumer<MovieDetailsViewModel>(
